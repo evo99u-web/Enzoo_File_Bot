@@ -1,30 +1,34 @@
 import os
 import asyncio
 from pyrogram import Client, filters
-from pyrogram.types import Message
-from flask import Flask
+from flask import Flask, redirect
 from threading import Thread
 
 # ==================== YOUR CREDENTIALS ====================
-API_ID = 34565528                     # Aapka Telegram API ID
-API_HASH = "b39ea9ecddcb4639c7d0dc1e6e288234"       # Aapka API Hash
-BOT_TOKEN = "8931151560:AAFiNR94dqdHB6Xp0lKJpgaJZ18mZAma4ow"     # Aapka Bot Token
+API_ID = 34565528
+API_HASH = "b39ea9ecddcb4639c7d0dc1e6e288234"
+BOT_TOKEN = "8931151560:AAFiNR94dqdHB6Xp0lKJpgaJZ18mZAma4ow"
 
-# Render par deploy karne ke baad mila hua HTTPS URL yahan daalein:
 SERVER_URL = os.environ.get("RENDER_EXTERNAL_URL", "https://your-bot-name.onrender.com")
 
-# ==================== FLASK KEEP-ALIVE SERVER ====================
 app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot is 100% Online & Active 24/7 on Render!"
+    return "Bot is 100% Online & Active 24/7!"
+
+# NAYA ROUTE: Ye 404 error fix karega
+@app.route('/watch/<int:message_id>')
+def watch_file(message_id):
+    # Filhal hum user ko file ke message par redirect kar rahe hain
+    # Isse file browser mein open ho jayegi
+    return redirect(f"https://t.me/c/-1004422514425/{message_id}")
 
 def run_flask():
     port = int(os.environ.get("PORT", 8080))
     app.run(host='0.0.0.0', port=port)
 
-# ==================== TELEGRAM BOT LOGIC ====================
+# ==================== PYROGRAM BOT ====================
 bot = Client(
     "file_to_link_bot",
     api_id=API_ID,
@@ -32,43 +36,23 @@ bot = Client(
     bot_token=BOT_TOKEN
 )
 
-@bot.on_message(filters.command("start") & filters.private)
-async def start_handler(client: Client, message: Message):
-    await message.reply_text(
-        "👋 **Welcome to File to Link Bot!**\n\n"
-        "Mujhe koi bhi Video ya File bhejien, main instant Direct Download Link bana dunga ⚡."
-    )
+@bot.on_message(filters.command("start"))
+async def start_handler(client, message):
+    await message.reply_text("👋 Bot is Active! 🚀")
 
-@bot.on_message((filters.document | filters.video | filters.audio | filters.photo) & filters.private)
-async def media_handler(client: Client, message: Message):
-    msg = await message.reply_text("🔄 *Generating Direct Download Link...*", quote=True)
-    
-    file_id = message.id
-    file_name = "File"
-    
-    if message.document:
-        file_name = message.document.file_name
-    elif message.video:
-        file_name = message.video.file_name or "video.mp4"
-    elif message.audio:
-        file_name = message.audio.file_name or "audio.mp3"
-
-    # HTTPS Secure URL
-    download_link = f"{SERVER_URL}/watch/{file_id}"
-    
-    reply_text = (
-        f"✅ **Your File Link is Ready!**\n\n"
-        f"📁 **File Name:** `{file_name}`\n\n"
-        f"🔗 **Direct Fast Download Link:**\n{download_link}\n\n"
-        f"⚡ *Active 24/7 Server*"
-    )
-    
-    await msg.edit_text(reply_text, disable_web_page_preview=True)
+@bot.on_message((filters.document | filters.video | filters.audio) & filters.private)
+async def media_handler(client, message):
+    msg = await message.reply_text("🔄 *Generating Link...*", quote=True)
+    # Link generate karein
+    link = f"{SERVER_URL}/watch/{message.id}"
+    await msg.edit_text(f"✅ **Link Ready:**\n{link}")
 
 if __name__ == "__main__":
     t = Thread(target=run_flask)
     t.daemon = True
     t.start()
     
-    print("Bot starting...")
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
     bot.run()
+    
