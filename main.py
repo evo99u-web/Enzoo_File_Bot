@@ -5,7 +5,7 @@ from flask import Flask, redirect
 from threading import Thread
 
 # ==================== YOUR CREDENTIALS ====================
-API_ID = 34565528
+API_ID = "34565528"
 API_HASH = "b39ea9ecddcb4639c7d0dc1e6e288234"
 BOT_TOKEN = "8931151560:AAFiNR94dqdHB6Xp0lKJpgaJZ18mZAma4ow"
 
